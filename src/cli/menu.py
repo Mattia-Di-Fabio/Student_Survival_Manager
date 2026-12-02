@@ -3,6 +3,7 @@ from shutil import get_terminal_size
 
 from src.cli import task_forms, task_lists
 from src.overview import dashboard_lines
+from src.panic_points import prioritized_tasks
 from src.storage import load_tasks
 
 
@@ -23,6 +24,12 @@ def show_dashboard(tasks):
         table.append(f"| {icon} {label:<22} | {value:<{value_width}} |")
         table.append(separator)
     table[-1] = border
+    priorities = prioritized_tasks(tasks, today)
+    if priorities:
+        next_task = priorities[0]
+        table.append(f"🎯 Next up   #{next_task['id']} {next_task['description']}")
+    else:
+        table.append("🌿 You're all caught up.")
     return "\n".join(table)
 
 
@@ -31,6 +38,7 @@ MENU = {
     "2": ("View completed tasks", task_lists.show_completed),
     "3": ("Add a task", task_forms.add_task),
     "4": ("Search by description", task_lists.search_tasks),
+    "5": ("View prioritized tasks", task_lists.show_prioritized),
     "6": ("View task details", task_forms.show_details),
     "7": ("Filter by module", task_lists.filter_by_module),
     "8": ("View overdue tasks", task_lists.show_overdue),

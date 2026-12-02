@@ -3,8 +3,8 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from src.cli.task_lists import filter_by_module, search_tasks, show_completed
-from tests.examples import example_task
+from src.cli.task_lists import filter_by_module, search_tasks, show_completed, show_prioritized
+from tests.examples import TODAY, example_task
 
 
 class TaskListTests(unittest.TestCase):
@@ -44,3 +44,15 @@ class TaskListTests(unittest.TestCase):
         self.assertIn("Second essay", result)
         self.assertIn("Finished essay [completed]", result)
         self.assertNotIn("Math revision", result)
+
+    def test_prioritized_list_breaks_ties_with_the_earlier_deadline(self):
+        due_today = example_task(1, "Due today", difficulty=5)
+        overdue = example_task(2, "Late lab", days=-1, difficulty=5)
+        low_priority = example_task(3, "Easy lab", difficulty=1)
+        finished = example_task(4, "Done already", difficulty=5, status="completed")
+        with patch("src.cli.task_lists.date") as clock:
+            clock.today.return_value = TODAY
+            result = show_prioritized([due_today, overdue, low_priority, finished])
+        self.assertLess(result.index("Late lab"), result.index("Due today"))
+        self.assertLess(result.index("Due today"), result.index("Easy lab"))
+        self.assertNotIn("Done already", result)

@@ -3,6 +3,7 @@ from datetime import date
 from src import filters
 from src.cli.task_forms import read_module_choice
 from src.overview import task_summary
+from src.panic_points import prioritized_tasks
 from src.task import MODULES
 
 
@@ -26,6 +27,12 @@ def search_tasks(tasks):
     matches = filters.search_descriptions(tasks, word)
     today = date.today()
     return list_text(matches, today, "No matching tasks.")
+
+
+def show_prioritized(tasks):
+    today = date.today()
+    ordered = prioritized_tasks(tasks, today)
+    return list_text(ordered, today, "No active tasks.")
 
 
 def filter_by_module(tasks):

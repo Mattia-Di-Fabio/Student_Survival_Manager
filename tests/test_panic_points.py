@@ -1,7 +1,9 @@
 import unittest
 from math import sqrt
 
-from src.panic_points import panic_level, panic_points, panic_totals, workload_effect
+from src.panic_points import (
+    panic_level, panic_points, panic_totals, prioritized_tasks, workload_effect,
+)
 from tests.examples import TODAY, example_task
 
 
@@ -38,6 +40,13 @@ class PanicTests(unittest.TestCase):
             with self.subTest(score=score):
                 self.assertEqual(panic_level(score), expected)
 
+    def test_priority_uses_points_then_earliest_deadline(self):
+        today = example_task(1, difficulty=5)
+        overdue = example_task(2, days=-2, difficulty=5)
+        easier = example_task(3, days=-3, difficulty=1)
+        finished = example_task(4, difficulty=5, status="completed")
+        tasks = [today, easier, finished, overdue]
+        self.assertEqual(prioritized_tasks(tasks, TODAY), [overdue, today, easier])
 
     def test_totals_use_points_before_rounding(self):
         first = example_task(1, days=1, difficulty=5)

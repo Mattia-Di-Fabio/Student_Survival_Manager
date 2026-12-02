@@ -10,6 +10,19 @@ def panic_points(task, today):
     return points
 
 
+def prioritized_tasks(tasks, today):
+    ranking = []
+    for task in tasks_with_status(tasks, "active"):
+        points = panic_points(task, today)
+        ranking.append((-points, task["deadline"], task["id"], task))
+    ranking.sort()
+
+    ordered = []
+    for points, deadline, task_id, task in ranking:
+        ordered.append(task)
+    return ordered
+
+
 def workload_effect(points):
     pair_total = 0
     for first in range(len(points)):

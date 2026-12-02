@@ -109,3 +109,33 @@ class MenuTests(unittest.TestCase):
                 self.assertIn("Goodbye!", output)
                 self.assertNotIn("Task added successfully.", output)
                 self.assertEqual(load_tasks(), [])
+
+
+    def test_dashboard_is_a_table_with_emojis_and_values(self):
+        output = self.run_menu(["1", "0"])
+        lines = output.splitlines()
+        title = "|       Your study status at a glance        |"
+        border = "+============================================+"
+        separator = "+---------------------------+----------------+"
+        self.assertEqual(lines.count(title), 2)
+        for index, line in enumerate(lines):
+            if line == title:
+                self.assertEqual(lines[index - 1], border)
+                self.assertEqual(lines[index + 1], border)
+                self.assertEqual(lines[index + 3:index + 10:2], [separator] * 4)
+                self.assertEqual(lines[index + 11], border)
+        self.assertIn("📚 Active tasks           | 0", output)
+        self.assertIn("✅ Completed tasks        | 0", output)
+        self.assertIn("🧮 Base Panic Points      | 0.00", output)
+        self.assertIn("📊 Overall Panic Score    | 0.00", output)
+        self.assertIn("🚦 Panic Level            | NO PANIC 😎", output)
+        self.assertIn("🌿 You're all caught up.", output)
+
+    def test_menu_is_only_reprinted_on_request(self):
+        output = self.run_menu(["1", "5", "", "0"])
+        self.assertEqual(output.count("\nMenu\n"), 2)
+        opening, results, reopened = output.split("\nMenu\n")
+        self.assertIn("--- Your dashboard ---", opening)
+        self.assertIn("--- View dashboard ---", results)
+        self.assertIn("No active tasks.", results)
+        self.assertNotIn("--- View dashboard ---", reopened)
