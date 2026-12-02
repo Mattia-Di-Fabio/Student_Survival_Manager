@@ -3,12 +3,26 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from src.cli.task_forms import read_module, read_task
+from src.cli.task_forms import read_module, read_task, select_task
 from tests.examples import example_task
 
 
 class TaskFormTests(unittest.TestCase):
+    def test_selects_by_id_and_shows_the_available_tasks(self):
+        task = example_task(4)
+        output = StringIO()
+        with redirect_stdout(output), patch("builtins.input", return_value="4"):
+            selected = select_task([task])
+        self.assertEqual(selected, task)
+        self.assertIn("#4 Lab report [active]", output.getvalue())
 
+    def test_unknown_and_invalid_ids_are_reported(self):
+        for choice in ("9", "wrong"):
+            with self.subTest(choice=choice):
+                output = StringIO()
+                with redirect_stdout(output), patch("builtins.input", return_value=choice):
+                    with self.assertRaisesRegex(ValueError, "Task not found"):
+                        select_task([example_task()])
 
     def test_editing_all_fields_preserves_id_and_status(self):
         original = example_task(7, status="completed")

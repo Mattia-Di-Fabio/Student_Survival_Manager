@@ -1,6 +1,6 @@
 import unittest
 
-from src.task import make_task, next_task_id
+from src.task import find_task, make_task, next_task_id
 from tests.examples import example_task
 
 
@@ -37,3 +37,9 @@ class TaskTests(unittest.TestCase):
         tasks = [example_task(9), example_task(2)]
         self.assertEqual(next_task_id([]), 1)
         self.assertEqual(next_task_id(tasks), 10)
+
+    def test_lookup_uses_the_id_even_for_completed_tasks(self):
+        finished = example_task(9, status="completed")
+        tasks = [example_task(1), finished]
+        self.assertEqual(find_task(tasks, 9), finished)
+        self.assertIsNone(find_task(tasks, 2))

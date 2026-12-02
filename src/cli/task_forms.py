@@ -1,5 +1,7 @@
+from datetime import date
 
 from src.deadline import parse_deadline, parse_semester_deadline
+from src.overview import task_summary
 from src.storage import save_task
 from src.task import MODULES, find_task, next_task_id, read_description, read_difficulty, task_record
 
@@ -91,6 +93,12 @@ def add_task(tasks):
     task = read_task(task_id)
     saved = save_task(tasks, task)
     return f"Task added successfully. ID: {saved['id']}\nYou're ready to get started! ✨"
+
+
+def show_details(tasks):
+    task = select_task(tasks)
+    details = task_summary(task, date.today())
+    return details
 
 
 def edit_task(tasks):

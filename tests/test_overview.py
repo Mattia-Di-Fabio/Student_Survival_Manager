@@ -1,6 +1,6 @@
 import unittest
 
-from src.overview import dashboard_lines
+from src.overview import dashboard_lines, task_summary
 from tests.examples import TODAY, example_task
 
 
@@ -25,3 +25,10 @@ class OverviewTests(unittest.TestCase):
         self.assertIn("Base Panic Points: 10.00", lines)
         self.assertIn("Overall Panic Score: 15.00", lines)
         self.assertIn("Panic Level: HIGH 😰", lines)
+
+    def test_task_details_show_all_fields_and_overdue_status(self):
+        task = example_task(2, description="Hand in lab", days=-1, difficulty=4)
+        text = task_summary(task, TODAY)
+        for field in ("#2", "Hand in lab", "active", "Science", "2026-04-09",
+                      "OVERDUE", "Difficulty: 4/5", "Panic Points: 4.00"):
+            self.assertIn(field, text)
