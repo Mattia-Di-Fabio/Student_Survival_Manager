@@ -10,6 +10,15 @@ def tasks_with_status(tasks, status):
     return matches
 
 
+def search_descriptions(tasks, word):
+    word = word.strip().casefold()
+    matches = []
+    for task in tasks:
+        if word in task["description"].casefold():
+            matches.append(task)
+    return matches
+
+
 def tasks_for_module(tasks, module):
     module = normalize_module(module).casefold()
     matches = []

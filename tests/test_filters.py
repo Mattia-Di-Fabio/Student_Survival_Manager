@@ -1,6 +1,6 @@
 import unittest
 
-from src.filters import overdue_tasks, tasks_for_module, tasks_with_status
+from src.filters import overdue_tasks, search_descriptions, tasks_for_module, tasks_with_status
 from tests.examples import TODAY, example_task
 
 
@@ -16,6 +16,13 @@ class FilterTests(unittest.TestCase):
     def test_completed_list_contains_only_finished_tasks(self):
         self.assertEqual(tasks_with_status(self.tasks, "completed"), [self.finished])
 
+    def test_search_finds_every_description_regardless_of_case_and_status(self):
+        expected = [self.late, self.week, self.finished]
+        self.assertEqual(search_descriptions(self.tasks, "lab"), expected)
+        self.assertEqual(search_descriptions(self.tasks, "LAB"), expected)
+
+    def test_search_only_uses_descriptions(self):
+        self.assertEqual(search_descriptions(self.tasks, "Science"), [])
 
     def test_module_filter_includes_all_tasks_in_the_module(self):
         matches = tasks_for_module(self.tasks, "science")

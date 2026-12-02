@@ -21,6 +21,13 @@ def show_completed(tasks):
     return list_text(completed, today, "No completed tasks.")
 
 
+def search_tasks(tasks):
+    word = input("Word in the description: ")
+    matches = filters.search_descriptions(tasks, word)
+    today = date.today()
+    return list_text(matches, today, "No matching tasks.")
+
+
 def filter_by_module(tasks):
     if not tasks:
         return "No matching tasks."

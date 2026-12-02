@@ -3,7 +3,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from src.cli.task_lists import filter_by_module, show_completed
+from src.cli.task_lists import filter_by_module, search_tasks, show_completed
 from tests.examples import example_task
 
 
@@ -17,6 +17,13 @@ class TaskListTests(unittest.TestCase):
         self.assertIn("Deadline: 2026-04-10", text)
         self.assertNotIn("Prepare slides", text)
 
+
+    def test_search_prints_the_status_of_every_match(self):
+        tasks = [example_task(), example_task(2, "Second lab", status="completed")]
+        with patch("builtins.input", return_value="LAB"):
+            result = search_tasks(tasks)
+        self.assertIn("Lab report [active]", result)
+        self.assertIn("Second lab [completed]", result)
 
     def test_module_without_matches(self):
         tasks = [example_task(module="Math"), example_task(2, module="PoM", status="completed")]
