@@ -2,7 +2,7 @@ from datetime import date
 from shutil import get_terminal_size
 
 from src.cli import task_forms, task_lists
-from src.overview import dashboard_lines
+from src.overview import dashboard_lines, save_report
 from src.panic_points import prioritized_tasks
 from src.storage import load_tasks
 
@@ -33,6 +33,11 @@ def show_dashboard(tasks):
     return "\n".join(table)
 
 
+def export_report(tasks):
+    path = save_report(tasks, date.today())
+    return f"Report saved successfully.\nFile: {path}"
+
+
 MENU = {
     "1": ("View dashboard", show_dashboard),
     "2": ("View completed tasks", task_lists.show_completed),
@@ -45,6 +50,7 @@ MENU = {
     "9": ("Edit a task", task_forms.edit_task),
     "10": ("Upcoming deadlines", task_lists.show_upcoming),
     "11": ("Complete tasks", task_forms.complete_tasks),
+    "12": ("Export a text report", export_report),
 }
 
 

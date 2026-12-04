@@ -1,6 +1,7 @@
 from src.deadline import deadline_label
 from src.filters import tasks_with_status
-from src.panic_points import panic_level, panic_points, panic_totals
+from src.panic_points import panic_level, panic_points, panic_totals, prioritized_tasks
+from src.storage import project_file
 
 
 def dashboard_lines(tasks, today):
@@ -27,3 +28,21 @@ def task_summary(task, today):
         f"   Difficulty: {task['difficulty']}/5 | Panic Points: {points:.2f}",
     ]
     return "\n".join(lines)
+
+
+def save_report(tasks, today, path=None):
+    if path is None:
+        path = project_file("survival_report.txt")
+    lines = ["Student Survival Manager", f"Report date: {today}", ""]
+    lines.extend(dashboard_lines(tasks, today))
+    lines.extend(["", "Prioritized active tasks"])
+    ordered = prioritized_tasks(tasks, today)
+    if not ordered:
+        lines.append("No active tasks.")
+    for task in ordered:
+        lines.append(task_summary(task, today))
+
+    text = "\n".join(lines) + "\n"
+    with open(path, "w", encoding="utf-8") as file:
+        file.write(text)
+    return path

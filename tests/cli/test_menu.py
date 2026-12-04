@@ -6,7 +6,7 @@ from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from src.cli.menu import run
+from src.cli.menu import run, show_menu
 from src.storage import load_tasks, write_tasks
 from tests.examples import example_task
 
@@ -26,6 +26,32 @@ class MenuTests(unittest.TestCase):
             run()
         return output.getvalue()
 
+    def test_student_session_and_restart(self):
+        answers = [
+            "3", "Draft essay", "2026-09-01", "5", "",
+            "9", "1", "History essay", "", "", "5",
+            "4", "ESSAY", "5", "6", "1", "7", "5", "8", "10", "7",
+            "12", "11", "1", "1", "2", "0",
+        ]
+        with patch("src.cli.menu.date") as menu_date, patch("src.cli.task_lists.date") as list_date:
+            menu_date.today.return_value = date(2026, 9, 2)
+            list_date.today.return_value = date(2026, 9, 2)
+            output = self.run_menu(answers)
+        for message in ("Task added successfully. ID: 1", "Task updated successfully.",
+                        "History essay [active]", "OVERDUE", "No matching tasks.",
+                        "Report saved successfully.", "Task marked as completed ✅.",
+                        "✅ Completed tasks", "History essay [completed]", "Goodbye!"):
+            self.assertIn(message, output)
+        with open(f"{self.folder}/survival_report.txt", encoding="utf-8") as file:
+            report = file.read()
+        self.assertIn("History essay [active]", report)
+        self.assertIn("Overall Panic Score: 5.00", report)
+
+        output = self.run_menu(["5", "11", "0"])
+        self.assertIn("✅ Completed tasks        | 1", output)
+        self.assertIn("📊 Overall Panic Score    | 0.00", output)
+        self.assertIn("No active tasks.", output)
+        self.assertEqual(output.count("No active tasks."), 2)
 
     def test_rejected_input_returns_to_the_menu_and_preserves_tasks(self):
         answers = [
@@ -134,6 +160,12 @@ class MenuTests(unittest.TestCase):
                 self.assertNotIn("Task added successfully.", output)
                 self.assertEqual(load_tasks(), [])
 
+    def test_failed_export_does_not_announce_a_saved_report(self):
+        with patch("src.cli.menu.save_report", side_effect=PermissionError("Access denied")):
+            output = self.run_menu(["12", "1", "0"])
+        self.assertIn("Could not write the file: Access denied", output)
+        self.assertNotIn("Report saved successfully.", output)
+        self.assertEqual(output.count("📚 Active tasks           | 0"), 2)
 
     def test_dashboard_is_a_table_with_emojis_and_values(self):
         output = self.run_menu(["1", "0"])
@@ -164,6 +196,16 @@ class MenuTests(unittest.TestCase):
         self.assertIn("No active tasks.", results)
         self.assertNotIn("--- View dashboard ---", reopened)
 
+    def test_menu_fits_one_two_or_three_columns(self):
+        for width, columns in ((35, 1), (65, 2), (100, 3)):
+            with self.subTest(width=width):
+                output = StringIO()
+                with redirect_stdout(output):
+                    show_menu(width)
+                rows = output.getvalue().strip().splitlines()[1:]
+                self.assertEqual(rows[0].count(". "), columns)
+                self.assertTrue(all(len(row) <= width for row in rows))
+                self.assertEqual(sum(row.count(". ") for row in rows), 13)
 
     def test_batch_completion_accepts_commas_spaces_and_duplicate_ids(self):
         tasks = [example_task(1, "Read"), example_task(2, "Write"), example_task(3, "Review")]
