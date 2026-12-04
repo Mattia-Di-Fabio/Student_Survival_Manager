@@ -50,3 +50,15 @@ def show_overdue(tasks):
     today = date.today()
     overdue = filters.overdue_tasks(tasks, today)
     return list_text(overdue, today, "No overdue tasks.")
+
+
+def show_upcoming(tasks):
+    answer = input("Number of days from today (0 includes today only): ").strip()
+    if answer.isdecimal():
+        today = date.today()
+        days = int(answer)
+        upcoming = filters.upcoming_tasks(tasks, today, days)
+        message = list_text(upcoming, today, "No matching tasks.")
+    else:
+        message = "Enter a whole number of days, zero or greater."
+    return message

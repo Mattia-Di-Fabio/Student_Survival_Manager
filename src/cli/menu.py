@@ -43,6 +43,7 @@ MENU = {
     "7": ("Filter by module", task_lists.filter_by_module),
     "8": ("View overdue tasks", task_lists.show_overdue),
     "9": ("Edit a task", task_forms.edit_task),
+    "10": ("Upcoming deadlines", task_lists.show_upcoming),
 }
 
 

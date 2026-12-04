@@ -26,6 +26,22 @@ class MenuTests(unittest.TestCase):
         return output.getvalue()
 
 
+    def test_rejected_input_returns_to_the_menu_and_preserves_tasks(self):
+        answers = [
+            "bad option", "3", "Read", "2026-10-21", "2", "1",
+            "3", "",
+            "9", "1", "Changed", "2026-02-30",
+            "10", "-1", "6", "99", "0",
+        ]
+        output = self.run_menu(answers)
+        for message in ("Choose a number", "Enter a description", "Enter a valid deadline",
+                        "whole number of days", "Task not found.", "Goodbye!"):
+            self.assertIn(message, output)
+        tasks = load_tasks()
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["description"], "Read")
+        self.assertEqual(tasks[0]["module"], "Math")
+
     def test_damaged_data_is_reported_on_startup(self):
         path = f"{self.folder}/tasks.json"
         with open(path, "w", encoding="utf-8") as file:

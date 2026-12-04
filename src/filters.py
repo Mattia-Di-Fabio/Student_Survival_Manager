@@ -34,3 +34,14 @@ def overdue_tasks(tasks, today):
         if days_until(task, today) < 0:
             overdue.append(task)
     return overdue
+
+
+def upcoming_tasks(tasks, today, days):
+    if type(days) is not int or days < 0:
+        raise ValueError("Enter a whole number of days, zero or greater.")
+    upcoming = []
+    for task in tasks_with_status(tasks, "active"):
+        days_left = days_until(task, today)
+        if 0 <= days_left <= days:
+            upcoming.append(task)
+    return upcoming

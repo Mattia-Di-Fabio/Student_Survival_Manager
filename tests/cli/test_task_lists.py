@@ -3,7 +3,10 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from src.cli.task_lists import filter_by_module, search_tasks, show_completed, show_prioritized
+from src.cli.task_lists import (
+    filter_by_module, search_tasks, show_completed, show_overdue, show_prioritized,
+    show_upcoming,
+)
 from tests.examples import TODAY, example_task
 
 
@@ -17,6 +20,20 @@ class TaskListTests(unittest.TestCase):
         self.assertIn("Deadline: 2026-04-10", text)
         self.assertNotIn("Prepare slides", text)
 
+    def test_empty_lists_display_the_acceptance_messages(self):
+        cases = [
+            (show_completed, "No completed tasks."),
+            (show_prioritized, "No active tasks."),
+            (show_overdue, "No overdue tasks."),
+            (filter_by_module, "No matching tasks."),
+            (show_upcoming, "No matching tasks."),
+            (search_tasks, "No matching tasks."),
+        ]
+        for action, message in cases:
+            with self.subTest(action=action):
+                with patch("builtins.input", return_value="7"):
+                    result = action([])
+                self.assertEqual(result, message)
 
     def test_search_prints_the_status_of_every_match(self):
         tasks = [example_task(), example_task(2, "Second lab", status="completed")]
@@ -56,3 +73,33 @@ class TaskListTests(unittest.TestCase):
         self.assertLess(result.index("Late lab"), result.index("Due today"))
         self.assertLess(result.index("Due today"), result.index("Easy lab"))
         self.assertNotIn("Done already", result)
+
+    def test_overdue_and_upcoming_show_different_tasks(self):
+        tasks = [
+            example_task(1, "Late lab", days=-1),
+            example_task(2, "Due today"),
+            example_task(3, "Day seven", days=7),
+            example_task(4, "Day eight", days=8),
+            example_task(5, "Finished late", days=-1, status="completed"),
+            example_task(6, "Finished early", days=2, status="completed"),
+        ]
+        with patch("src.cli.task_lists.date") as clock:
+            clock.today.return_value = TODAY
+            overdue = show_overdue(tasks)
+            with patch("builtins.input", return_value="7"):
+                upcoming = show_upcoming(tasks)
+        self.assertIn("Late lab", overdue)
+        self.assertIn("OVERDUE", overdue)
+        self.assertNotIn("Due today", overdue)
+        self.assertNotIn("Finished late", overdue)
+        self.assertIn("Due today", upcoming)
+        self.assertIn("Day seven", upcoming)
+        for excluded in ("Late lab", "Day eight", "Finished late", "Finished early"):
+            self.assertNotIn(excluded, upcoming)
+
+    def test_invalid_day_input_gives_a_readable_error(self):
+        for value in ("-1", "2.5", "seven", ""):
+            with self.subTest(value=value):
+                with patch("builtins.input", return_value=value):
+                    result = show_upcoming([])
+                self.assertEqual(result, "Enter a whole number of days, zero or greater.")

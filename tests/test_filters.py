@@ -1,6 +1,9 @@
 import unittest
 
-from src.filters import overdue_tasks, search_descriptions, tasks_for_module, tasks_with_status
+from src.filters import (
+    overdue_tasks, search_descriptions, tasks_for_module,
+    tasks_with_status, upcoming_tasks,
+)
 from tests.examples import TODAY, example_task
 
 
@@ -33,3 +36,16 @@ class FilterTests(unittest.TestCase):
         finished_late = example_task(6, days=-4, status="completed")
         self.tasks.append(finished_late)
         self.assertEqual(overdue_tasks(self.tasks, TODAY), [self.late])
+
+    def test_upcoming_includes_today_and_the_last_day(self):
+        matches = upcoming_tasks(self.tasks, TODAY, 7)
+        self.assertEqual(matches, [self.today, self.week])
+
+    def test_zero_days_selects_today_only(self):
+        self.assertEqual(upcoming_tasks(self.tasks, TODAY, 0), [self.today])
+
+    def test_upcoming_rejects_negative_and_fractional_days(self):
+        for days in (-1, 1.5):
+            with self.subTest(days=days):
+                with self.assertRaises(ValueError):
+                    upcoming_tasks(self.tasks, TODAY, days)
