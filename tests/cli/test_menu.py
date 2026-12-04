@@ -1,12 +1,13 @@
 import json
 import unittest
 from contextlib import redirect_stdout
+from datetime import date
 from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from src.cli.menu import run
-from src.storage import load_tasks
+from src.storage import load_tasks, write_tasks
 from tests.examples import example_task
 
 
@@ -108,6 +109,13 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(tasks[0]["description"], "Read")
         self.assertEqual(tasks[0]["deadline"], "2027-01-15")
 
+    def test_cannot_edit_or_complete_a_missing_task(self):
+        output = self.run_menu(["9", "11", "0"])
+        self.assertIn("Task not found.", output)
+        self.assertIn("No active tasks.", output)
+        self.assertNotIn("Task updated successfully.", output)
+        self.assertNotIn("Task marked as completed", output)
+        self.assertEqual(load_tasks(), [])
 
     def test_write_failure_returns_to_the_dashboard_without_confirming(self):
         answers = ["3", "Read", "2026-10-21", "2", "1", "1", "0"]
@@ -155,3 +163,64 @@ class MenuTests(unittest.TestCase):
         self.assertIn("--- View dashboard ---", results)
         self.assertIn("No active tasks.", results)
         self.assertNotIn("--- View dashboard ---", reopened)
+
+
+    def test_batch_completion_accepts_commas_spaces_and_duplicate_ids(self):
+        tasks = [example_task(1, "Read"), example_task(2, "Write"), example_task(3, "Review")]
+        write_tasks(tasks)
+        output = self.run_menu(["11", "1, 2 1", "0"])
+        self.assertIn("2 tasks marked as completed ✅.", output)
+        self.assertIn("✅ #1 Read", output)
+        self.assertIn("✅ #2 Write", output)
+        self.assertEqual(output.splitlines().count("Good job! 🎉🤌"), 1)
+        self.assertEqual([task["status"] for task in load_tasks()], ["completed", "completed", "active"])
+
+    def test_batch_completion_rejects_the_whole_selection_or_can_be_cancelled(self):
+        tasks = [example_task(1), example_task(2, status="completed")]
+        write_tasks(tasks)
+        answers = ["11", "1, xx", "11", "1, 99", "11", "1, 2", "11", "", "0"]
+        output = self.run_menu(answers)
+        self.assertIn("Enter task IDs using numbers", output)
+        self.assertIn("Task not found. ID: 99", output)
+        self.assertIn("Task is already completed. ID: 2", output)
+        self.assertIn("Completion cancelled.", output)
+        self.assertEqual(load_tasks(), tasks)
+
+    def test_failed_batch_save_preserves_tasks_and_dashboard(self):
+        tasks = [example_task(1), example_task(2)]
+        write_tasks(tasks)
+        with patch("src.storage.os.replace", side_effect=PermissionError("Access denied")):
+            output = self.run_menu(["11", "1 2", "1", "0"])
+        self.assertIn("Could not write the file: Access denied", output)
+        self.assertNotIn("marked as completed", output)
+        self.assertNotIn("Good job! 🎉", output)
+        self.assertEqual(output.count("📚 Active tasks           | 2"), 2)
+        self.assertEqual(load_tasks(), tasks)
+
+    def test_completing_one_of_two_tasks_updates_dashboard_and_priority(self):
+        self.run_menu(["3", "First exam", "2026-11-25", "5", "1", "0"])
+        answers = [
+            "3", "Second exam", "2026-11-25", "5", "", "1",
+            "11", "1", "1", "5", "0",
+        ]
+        with patch("src.cli.menu.date") as clock:
+            clock.today.return_value = date(2026, 11, 25)
+            output = self.run_menu(answers)
+
+        before, after = output.split("Task marked as completed ✅.", 1)
+        self.assertIn("Good job! 🎉🤌", after.splitlines())
+        self.assertIn("Task added successfully. ID: 2", before)
+        self.assertIn("📚 Active tasks           | 2", before)
+        self.assertIn("📊 Overall Panic Score    | 15.00", before)
+        self.assertIn("HIGH 😰", before)
+        self.assertIn("🎯 Next up   #1 First exam", before)
+        self.assertIn("📚 Active tasks           | 1", after)
+        self.assertIn("✅ Completed tasks        | 1", after)
+        self.assertIn("📊 Overall Panic Score    | 5.00", after)
+        self.assertIn("🎯 Next up   #2 Second exam", after)
+        priority = after.split("--- View prioritized tasks ---", 1)[1]
+        self.assertIn("Second exam [active]", priority)
+        self.assertNotIn("First exam", priority)
+        first, second = load_tasks()
+        self.assertEqual(first["status"], "completed")
+        self.assertEqual(second["module"], "Unassigned")

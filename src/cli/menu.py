@@ -44,6 +44,7 @@ MENU = {
     "8": ("View overdue tasks", task_lists.show_overdue),
     "9": ("Edit a task", task_forms.edit_task),
     "10": ("Upcoming deadlines", task_lists.show_upcoming),
+    "11": ("Complete tasks", task_forms.complete_tasks),
 }
 
 

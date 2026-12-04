@@ -29,6 +29,14 @@ class PanicTests(unittest.TestCase):
         self.assertEqual(base, 8)
         self.assertAlmostEqual(score, 11.4)
 
+    def test_completion_removes_points_and_pairs(self):
+        first = example_task(difficulty=5)
+        second = example_task(2, difficulty=5)
+        self.assertEqual(panic_totals([first, second], TODAY), (10, 15))
+        second["status"] = "completed"
+        self.assertEqual(panic_totals([first, second], TODAY), (5, 5))
+        first["status"] = "completed"
+        self.assertEqual(panic_totals([first, second], TODAY), (0, 0))
 
     def test_level_boundaries_use_the_unrounded_score(self):
         cases = [

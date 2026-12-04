@@ -1,8 +1,9 @@
 from datetime import date
 
 from src.deadline import parse_deadline, parse_semester_deadline
+from src.filters import tasks_with_status
 from src.overview import task_summary
-from src.storage import save_task
+from src.storage import save_task, write_tasks
 from src.task import MODULES, find_task, next_task_id, read_description, read_difficulty, task_record
 
 
@@ -106,3 +107,46 @@ def edit_task(tasks):
     edited = read_task(previous["id"], previous)
     saved = save_task(tasks, edited, previous)
     return f"Task updated successfully.\n#{saved['id']} {saved['description']}"
+
+
+def complete_tasks(tasks):
+    active = tasks_with_status(tasks, "active")
+    if not active:
+        return "No active tasks."
+
+    print("Choose one or more active tasks to complete.")
+    for task in active:
+        print(f"  #{task['id']} {task['description']} | {task['module']} | {task['deadline']}")
+    answer = input("Task IDs (e.g. 1, 3; Enter to cancel): ").strip()
+    if not answer:
+        return "Completion cancelled."
+
+    choices = answer.replace(",", " ").split()
+    if not choices or any(not choice.isdecimal() for choice in choices):
+        raise ValueError("Enter task IDs using numbers separated by spaces or commas.")
+
+    selected_ids = set()
+    for choice in choices:
+        task_id = int(choice)
+        task = find_task(tasks, task_id)
+        if task is None:
+            raise ValueError(f"Task not found. ID: {task_id}")
+        if task["status"] == "completed":
+            raise ValueError(f"Task is already completed. ID: {task_id}")
+        selected_ids.add(task_id)
+
+    updated = []
+    completed = []
+    for task in tasks:
+        if task["id"] in selected_ids:
+            task = dict(task, status="completed")
+            completed.append(f"  ✅ #{task['id']} {task['description']}")
+        updated.append(task)
+
+    write_tasks(updated)
+    tasks[:] = updated
+    if len(completed) == 1:
+        title = "Task marked as completed ✅."
+    else:
+        title = f"{len(completed)} tasks marked as completed ✅."
+    return "\n".join([title, *completed, "Good job! 🎉🤌"])
